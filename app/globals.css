@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #2e5e45;
+  --primary-hover: #234a36;
+  --primary-foreground: #ffffff;
+  --sage: #a9bfa1;
+  --sage-soft: #e6eee3;
+  --wood: #a57c55;
+  --wood-soft: #f3ebe1;
+  --background: #f7f5ef;
+  --card: #ffffff;
+  --foreground: #1f2a24;
+  --muted: #5e665f;
+  --muted-soft: #efede6;
+  --border: #dcddd4;
+  --warning: #b45f06;
+  --warning-soft: #fdf1e3;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-wood: var(--wood);
+  --color-wood-soft: var(--wood-soft);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-soft: var(--muted-soft);
+  --color-border: var(--border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-bitter), ui-serif, Georgia, serif;
+  --radius-card: 12px;
+  --radius-control: 10px;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+h1,
+h2,
+h3,
+.font-titulo {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--sage-soft);
+}
+
+/* Scrollbar discreta en paneles de escritorio */
+.scroll-fino::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.scroll-fino::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.sin-scrollbar {
+  scrollbar-width: none;
+}
+.sin-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animar-aparecer {
+  animation: aparecer 0.25s ease-out both;
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.animar-subir {
+  animation: subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .salto-pagina {
+    break-after: page;
+  }
+}
