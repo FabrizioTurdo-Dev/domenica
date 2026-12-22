@@ -11,7 +11,7 @@ import { clasesBoton } from "@/components/ui/boton";
 import { useStore } from "@/lib/store";
 import { empresaPorId, iniciales, menuDe, menuPublicado, pedidoActivoDe, platoPorId } from "@/lib/consultas";
 import { aISO, diaYNumero, diasDeSemana, lunesDe, nombreDiaCorto, numeroDia, sumarDias } from "@/lib/fechas";
-import { estadoDia, primerDiaPedible, textoLimitePedido, type EstadoDia } from "@/lib/horarios";
+import { estadoDia, primerDiaPedible, puedeCambiar, textoLimiteCambios, textoLimitePedido, type EstadoDia } from "@/lib/horarios";
 import { ETIQUETAS } from "@/lib/datos/platos";
 import type { Usuario } from "@/lib/tipos";
 
@@ -54,7 +54,9 @@ function ElegirDia() {
   const estadoSel = estadoDe(fecha);
   const pedido = pedidoActivoDe(estado, usuario.id, fecha);
   const platoPedido = pedido ? platoPorId(estado, pedido.platoId) : undefined;
-  const abierto = estadoSel === "abierto" || estadoSel === "proximo";
+  // Con un pedido ya hecho manda la hora de cambios, que cierra antes que la de pedidos.
+  const cambiosCerrados = !!pedido && !puedeCambiar(fecha, ahora, cfg, estado.feriados);
+  const abierto = (estadoSel === "abierto" || estadoSel === "proximo") && !cambiosCerrados;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -136,7 +138,14 @@ function ElegirDia() {
         </section>
 
         {/* Aviso de horario */}
-        <AvisoHorario estado={estadoSel} fecha={fecha} tienePedido={!!pedido} texto={textoLimitePedido(fecha, cfg, estado.feriados)} />
+        <AvisoHorario
+          estado={estadoSel}
+          fecha={fecha}
+          tienePedido={!!pedido}
+          cambiosCerrados={cambiosCerrados}
+          texto={textoLimitePedido(fecha, cfg, estado.feriados)}
+          textoCambios={textoLimiteCambios(fecha, cfg, estado.feriados)}
+        />
 
         {/* Menú del día */}
         <section className="flex flex-col gap-3">
@@ -187,7 +196,7 @@ function ElegirDia() {
                     {elegido ? (
                       abierto ? (
                         <Link
-                          href={{ pathname: `/app/pedido/${fecha}`, query: { plato: id } } as never}
+                          href={`/app/pedido?fecha=${fecha}&plato=${id}` as never}
                           className={clasesBoton("primario", "sm", "rounded-full px-4")}
                         >
                           <Check className="h-4 w-4" /> Elegido
@@ -200,7 +209,7 @@ function ElegirDia() {
                     ) : abierto ? (
                       <button
                         type="button"
-                        onClick={() => router.push(`/app/pedido/${fecha}?plato=${id}` as never)}
+                        onClick={() => router.push(`/app/pedido?fecha=${fecha}&plato=${id}` as never)}
                         className={clasesBoton("secundario", "sm", "rounded-full border-primary px-5 text-primary")}
                       >
                         {pedido ? "Cambiar a este" : "Elegir"}
@@ -232,7 +241,21 @@ function ElegirDia() {
   );
 }
 
-function AvisoHorario({ estado, fecha, tienePedido, texto }: { estado: EstadoDia; fecha: string; tienePedido: boolean; texto: string }) {
+function AvisoHorario({
+  estado,
+  fecha,
+  tienePedido,
+  cambiosCerrados,
+  texto,
+  textoCambios,
+}: {
+  estado: EstadoDia;
+  fecha: string;
+  tienePedido: boolean;
+  cambiosCerrados: boolean;
+  texto: string;
+  textoCambios: string;
+}) {
   if (estado === "sin-servicio" || estado === "sin-menu") return null;
   const dia = diaYNumero(fecha);
   if (estado === "cerrado") {
@@ -255,7 +278,19 @@ function AvisoHorario({ estado, fecha, tienePedido, texto }: { estado: EstadoDia
     >
       <Clock className={clsx("mt-0.5 h-5 w-5 shrink-0", estado === "proximo" ? "text-warning" : "text-primary")} strokeWidth={1.8} />
       <p>
-        Pedí para el <strong>{dia}</strong> hasta el {texto}.
+        {!tienePedido ? (
+          <>
+            Pedí para el <strong>{dia}</strong> hasta el {texto}.
+          </>
+        ) : cambiosCerrados ? (
+          <>
+            Tu vianda del <strong>{dia}</strong> está confirmada. Los cambios cerraron el {textoCambios}.
+          </>
+        ) : (
+          <>
+            Podés cambiar tu pedido del <strong>{dia}</strong> hasta el {textoCambios}.
+          </>
+        )}
       </p>
     </div>
   );

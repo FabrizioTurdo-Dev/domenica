@@ -41,10 +41,10 @@ export default function PedidosAdmin() {
         }
         acciones={
           <>
-            <Link href={{ pathname: `/admin/imprimir/${fecha}`, query: { vista: "etiquetas" } } as never} className={clasesBoton("secundario")}>
+            <Link href={`/admin/imprimir?fecha=${fecha}&vista=etiquetas` as never} className={clasesBoton("secundario")}>
               <Tags className="h-4 w-4" /> Imprimir etiquetas
             </Link>
-            <Link href={`/admin/imprimir/${fecha}` as never} className={clasesBoton("primario")}>
+            <Link href={`/admin/imprimir?fecha=${fecha}` as never} className={clasesBoton("primario")}>
               <Printer className="h-4 w-4" /> Imprimir hojas por empresa
             </Link>
           </>

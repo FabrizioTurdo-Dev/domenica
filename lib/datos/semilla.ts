@@ -4,7 +4,7 @@ import { armarSemana } from "@/lib/armar-menu";
 import { aISO, diasDeSemana, lunesDe, sumarDias } from "@/lib/fechas";
 import { esDiaServicio, limitePedido } from "@/lib/horarios";
 
-export const VERSION_DATOS = 3;
+export const VERSION_DATOS = 4;
 
 export const CONFIG_INICIAL: Configuracion = {
   horaCorte: "11:00",
@@ -22,8 +22,8 @@ const FERIADOS: Feriado[] = [
 
 const EMPRESAS: Empresa[] = [
   {
-    id: "emp_andriani",
-    nombre: "Andriani",
+    id: "emp_andreani",
+    nombre: "Andreani",
     direccion: "Ruta 26 km 2, Ing. Maschwitz",
     horarioEntrega: "12:00",
     puntoEntrega: "Portería",
@@ -66,20 +66,20 @@ function u(
 const USUARIOS: Usuario[] = [
   u("usr_domenica", "admin", "Doménica", "domenica"),
 
-  u("usr_rrhh_andriani", "empresa", "Carolina Funes", "rrhh.andriani", { empresaId: "emp_andriani" }),
+  u("usr_rrhh_andreani", "empresa", "Carolina Funes", "rrhh.andreani", { empresaId: "emp_andreani" }),
   u("usr_rrhh_plasticos", "empresa", "Gustavo Ledesma", "rrhh.plasticos", { empresaId: "emp_plasticos" }),
   u("usr_rrhh_lab", "empresa", "Mariana Ojeda", "rrhh.lab", { empresaId: "emp_lab" }),
 
-  // Andriani
-  u("usr_juan", "empleado", "Juan Pérez", "1021", { empresaId: "emp_andriani", telefono: "11 3344 2231", legajo: "1021" }),
-  u("usr_lucia", "empleado", "Lucía Gómez", "1034", { empresaId: "emp_andriani", telefono: "11 5120 8790", legajo: "1034" }),
-  u("usr_martin", "empleado", "Martín Díaz", "1040", { empresaId: "emp_andriani", telefono: "11 6677 4410", legajo: "1040" }),
-  u("usr_sofia", "empleado", "Sofía Ruiz", "1052", { empresaId: "emp_andriani", telefono: "11 2209 1002", legajo: "1052" }),
-  u("usr_pablo", "empleado", "Pablo Acosta", "1061", { empresaId: "emp_andriani", telefono: "11 4098 6638", legajo: "1061" }),
-  u("usr_valentina", "empleado", "Valentina Medina", "1077", { empresaId: "emp_andriani", telefono: "11 5555 3301", legajo: "1077" }),
-  u("usr_nicolas", "empleado", "Nicolás Benítez", "1080", { empresaId: "emp_andriani", telefono: "11 7781 2290", legajo: "1080" }),
+  // Andreani
+  u("usr_juan", "empleado", "Juan Pérez", "1021", { empresaId: "emp_andreani", telefono: "11 3344 2231", legajo: "1021" }),
+  u("usr_lucia", "empleado", "Lucía Gómez", "1034", { empresaId: "emp_andreani", telefono: "11 5120 8790", legajo: "1034" }),
+  u("usr_martin", "empleado", "Martín Díaz", "1040", { empresaId: "emp_andreani", telefono: "11 6677 4410", legajo: "1040" }),
+  u("usr_sofia", "empleado", "Sofía Ruiz", "1052", { empresaId: "emp_andreani", telefono: "11 2209 1002", legajo: "1052" }),
+  u("usr_pablo", "empleado", "Pablo Acosta", "1061", { empresaId: "emp_andreani", telefono: "11 4098 6638", legajo: "1061" }),
+  u("usr_valentina", "empleado", "Valentina Medina", "1077", { empresaId: "emp_andreani", telefono: "11 5555 3301", legajo: "1077" }),
+  u("usr_nicolas", "empleado", "Nicolás Benítez", "1080", { empresaId: "emp_andreani", telefono: "11 7781 2290", legajo: "1080" }),
   u("usr_romina", "empleado", "Romina Vera", "1015", {
-    empresaId: "emp_andriani",
+    empresaId: "emp_andreani",
     telefono: "11 3030 5127",
     legajo: "1015",
     activo: false,
@@ -179,7 +179,7 @@ export function crearEstadoInicial(ahora: Date): EstadoApp {
     const base: Pedido = {
       id: `ped_${proximoPedibleJuan.fecha}_usr_juan`,
       empleadoId: "usr_juan",
-      empresaId: "emp_andriani",
+      empresaId: "emp_andreani",
       fecha: proximoPedibleJuan.fecha,
       platoId: proximoPedibleJuan.platoIds[0],
       aclaracion: "sin cebolla",

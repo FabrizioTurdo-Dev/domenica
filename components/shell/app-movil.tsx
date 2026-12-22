@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { clsx } from "clsx";
+import { sinBarraFinal } from "@/lib/base-path";
 import { ClipboardList, UserRound, Utensils } from "lucide-react";
 
 // Contenedor de la app del empleado: pensado para el celular.
@@ -16,7 +17,7 @@ const TABS = [
 ];
 
 export function AppMovil({ children, sinTabs = false }: { children: ReactNode; sinTabs?: boolean }) {
-  const pathname = usePathname();
+  const pathname = sinBarraFinal(usePathname());
 
   return (
     <div className="flex flex-1 justify-center bg-[#ebe8df] sm:py-6">

@@ -48,22 +48,32 @@ Abre `http://localhost:3000`. Para verlo en el celular, usá la IP de red que mu
 
 Otros comandos: `npm run build` (compilación de producción), `npm run lint`.
 
+## Publicación en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` compila y publica en cada push a `main`. Requiere activar
+una sola vez **Settings → Pages → Source: GitHub Actions**.
+
+La app queda en `https://fabrizioturdo-dev.github.io/domenica/`. El prefijo `/domenica` sale de la
+variable `NEXT_PUBLIC_BASE_PATH`, que define el workflow; en local no hace falta.
+
+Los paneles piden sesión: si se abre `/admin/` o `/empresa/` sin haber ingresado, vuelve al inicio.
+
 ## Stack
 
 - [Next.js 16](https://nextjs.org) (App Router, TypeScript, Turbopack)
 - [Tailwind CSS 4](https://tailwindcss.com) con los tokens de la identidad visual de Doménica
 - [Lucide](https://lucide.dev) para íconos · tipografías **Bitter** y **DM Sans** (Google Fonts)
 - PWA básica (`app/manifest.ts` e íconos en `public/`) para instalar en el celular
-- Deploy en [Vercel](https://vercel.com): cada push a `main` publica
+- Export estático (`output: "export"`) publicado en GitHub Pages: cada push a `main` publica
 
 ## Estructura
 
 ```
 app/
 ├─ page.tsx                 # ingreso + accesos de demo
-├─ app/                     # empleado: menú, pedido/[fecha], mis-pedidos, cuenta
+├─ app/                     # empleado: menú, pedido, mis-pedidos, cuenta
 ├─ empresa/                 # empresa: resumen, empleados, pedidos, resumen del mes
-└─ admin/                   # Doménica: pedidos, imprimir/[fecha], menu, menu/especiales,
+└─ admin/                   # Doménica: pedidos, imprimir, menu, menu/especiales,
                             #   platos, empresas, resumen, configuracion
 components/
 ├─ ui/                      # botón, tarjeta, chip, campos, diálogo, avisos, foto de plato

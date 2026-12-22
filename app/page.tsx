@@ -14,8 +14,8 @@ import type { Rol } from "@/lib/tipos";
 const RUTA_POR_ROL: Record<Rol, string> = { admin: "/admin", empresa: "/empresa", empleado: "/app" };
 
 const ACCESOS: { rol: Rol; usuarioId: string; titulo: string; detalle: string; Icono: typeof ChefHat }[] = [
-  { rol: "empleado", usuarioId: "usr_juan", titulo: "Empleado", detalle: "Juan Pérez · Andriani", Icono: Smartphone },
-  { rol: "empresa", usuarioId: "usr_rrhh_andriani", titulo: "Empresa", detalle: "RRHH de Andriani", Icono: Building2 },
+  { rol: "empleado", usuarioId: "usr_juan", titulo: "Empleado", detalle: "Juan Pérez · Andreani", Icono: Smartphone },
+  { rol: "empresa", usuarioId: "usr_rrhh_andreani", titulo: "Empresa", detalle: "RRHH de Andreani", Icono: Building2 },
   { rol: "admin", usuarioId: "usr_domenica", titulo: "Casa de comidas", detalle: "Panel de Doménica", Icono: ChefHat },
 ];
 

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { Encabezado } from "@/components/ui/tarjeta";
+import { sinBarraFinal } from "@/lib/base-path";
 
 const PESTANAS = [
   { href: "/admin/menu", etiqueta: "Menú de la semana", exacto: true },
@@ -15,7 +16,7 @@ const PESTANAS = [
 // Encabezado compartido de "Menú y platos" con sus tres pestañas.
 
 export function CabeceraMenu({ descripcion, acciones }: { descripcion?: ReactNode; acciones?: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = sinBarraFinal(usePathname());
   return (
     <div className="flex flex-col gap-5">
       <Encabezado

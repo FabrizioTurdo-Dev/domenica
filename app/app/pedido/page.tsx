@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { clsx } from "clsx";
 import { ChevronLeft, Clock } from "lucide-react";
@@ -11,7 +11,7 @@ import { useAvisar } from "@/components/ui/avisos";
 import { useStore } from "@/lib/store";
 import { empresaPorId, menuPublicado, pedidoActivoDe, platoPorId } from "@/lib/consultas";
 import { fechaLarga } from "@/lib/fechas";
-import { puedePedir, textoLimiteCambios } from "@/lib/horarios";
+import { primerDiaPedible, puedeCambiar, puedePedir, textoLimiteCambios } from "@/lib/horarios";
 import { EMPANADAS, GUARNICIONES, SALSAS, TARTINES } from "@/lib/datos/platos";
 import type { Usuario } from "@/lib/tipos";
 
@@ -27,8 +27,8 @@ function ConfirmarPedido() {
   const { estado, ahora, acciones } = useStore();
   const router = useRouter();
   const avisar = useAvisar();
-  const { fecha } = useParams<{ fecha: string }>();
   const params = useSearchParams();
+  const fecha = params.get("fecha") ?? primerDiaPedible(ahora, estado.configuracion, estado.feriados);
 
   const usuario = estado.usuarios.find((u) => u.id === estado.sesion?.usuarioId) as Usuario;
   const empresa = usuario.empresaId ? empresaPorId(estado, usuario.empresaId) : undefined;
@@ -41,7 +41,10 @@ function ConfirmarPedido() {
   const [guarnicion, setGuarnicion] = useState<string | undefined>(mismoPlato ? existente?.guarnicion : undefined);
   const [aclaracion, setAclaracion] = useState(mismoPlato ? (existente?.aclaracion ?? "") : "");
 
-  const abierto = puedePedir(fecha, ahora, estado.configuracion, estado.feriados);
+  // Pedir de cero cierra con la hora de corte; cambiar un pedido ya hecho cierra antes, con la hora de cambios.
+  const abierto = existente
+    ? puedeCambiar(fecha, ahora, estado.configuracion, estado.feriados)
+    : puedePedir(fecha, ahora, estado.configuracion, estado.feriados);
   const enMenu = !!plato && !!menu?.platoIds.includes(plato.id);
 
   // Opciones "a elección" según el tipo de plato.
@@ -152,7 +155,7 @@ function ConfirmarPedido() {
               <strong className="text-primary">{textoLimiteCambios(fecha, estado.configuracion, estado.feriados)}</strong>.
             </p>
           ) : (
-            <p>Los pedidos para este día ya cerraron.</p>
+            <p>{existente ? "Ya cerró el horario para cambiar este pedido." : "Los pedidos para este día ya cerraron."}</p>
           )}
         </section>
       </div>

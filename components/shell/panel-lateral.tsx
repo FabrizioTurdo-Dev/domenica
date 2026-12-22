@@ -7,8 +7,9 @@ import { clsx } from "clsx";
 import { LogOut, Menu, X, Clock, type LucideIcon } from "lucide-react";
 import { Marca } from "@/components/marca/logo";
 import { useStore } from "@/lib/store";
+import { sinBarraFinal } from "@/lib/base-path";
 import { iniciales } from "@/lib/consultas";
-import { fechaCorta, horaCorta } from "@/lib/fechas";
+import { aISO, fechaCorta, horaCorta } from "@/lib/fechas";
 import type { Usuario } from "@/lib/tipos";
 
 export interface ItemMenu {
@@ -37,7 +38,7 @@ export function PanelLateral({
   children: ReactNode;
 }) {
   const [abierto, setAbierto] = useState(false);
-  const pathname = usePathname();
+  const pathname = sinBarraFinal(usePathname());
   const router = useRouter();
   const { acciones, ahora, estado } = useStore();
 
@@ -78,7 +79,7 @@ export function PanelLateral({
       {estado.ahoraSimulada && (
         <div className="flex items-center gap-2 rounded-[10px] bg-warning-soft px-3 py-2 text-xs font-medium text-warning">
           <Clock className="h-3.5 w-3.5" />
-          Demo: {fechaCorta(ahora.toISOString().slice(0, 10))} {horaCorta(ahora)}
+          Demo: {fechaCorta(aISO(ahora))} {horaCorta(ahora)}
         </div>
       )}
       <div className="flex items-center gap-3">

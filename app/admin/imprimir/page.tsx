@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronLeft, Printer } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
@@ -8,6 +8,7 @@ import { Sello } from "@/components/marca/logo";
 import { useStore } from "@/lib/store";
 import { pedidosPorEmpresa, produccionDeDia } from "@/lib/consultas";
 import { fechaLarga } from "@/lib/fechas";
+import { primerDiaPedible } from "@/lib/horarios";
 
 export default function Pagina() {
   return (
@@ -20,10 +21,11 @@ export default function Pagina() {
 // Hojas por empresa (una por página) y etiquetas para rotular cada vianda.
 
 function Imprimir() {
-  const { estado } = useStore();
+  const { estado, ahora } = useStore();
   const router = useRouter();
-  const { fecha } = useParams<{ fecha: string }>();
-  const vista = useSearchParams().get("vista") === "etiquetas" ? "etiquetas" : "hojas";
+  const params = useSearchParams();
+  const fecha = params.get("fecha") ?? primerDiaPedible(ahora, estado.configuracion, estado.feriados);
+  const vista = params.get("vista") === "etiquetas" ? "etiquetas" : "hojas";
   const grupos = pedidosPorEmpresa(estado, fecha);
   const produccion = produccionDeDia(estado, fecha);
 
@@ -34,10 +36,10 @@ function Imprimir() {
           <ChevronLeft className="h-4 w-4" /> Volver a pedidos
         </button>
         <div className="flex gap-2">
-          <Boton variante={vista === "hojas" ? "primario" : "secundario"} tamano="sm" onClick={() => router.replace(`/admin/imprimir/${fecha}` as never)}>
+          <Boton variante={vista === "hojas" ? "primario" : "secundario"} tamano="sm" onClick={() => router.replace(`/admin/imprimir?fecha=${fecha}` as never)}>
             Hojas por empresa
           </Boton>
-          <Boton variante={vista === "etiquetas" ? "primario" : "secundario"} tamano="sm" onClick={() => router.replace(`/admin/imprimir/${fecha}?vista=etiquetas` as never)}>
+          <Boton variante={vista === "etiquetas" ? "primario" : "secundario"} tamano="sm" onClick={() => router.replace(`/admin/imprimir?fecha=${fecha}&vista=etiquetas` as never)}>
             Etiquetas
           </Boton>
           <Boton tamano="sm" onClick={() => window.print()}>

@@ -10,6 +10,7 @@ import { Chip } from "@/components/ui/chip";
 import { Encabezado, Kpi, Tarjeta } from "@/components/ui/tarjeta";
 import { useAvisar } from "@/components/ui/avisos";
 import { useStore } from "@/lib/store";
+import { BASE_PATH } from "@/lib/base-path";
 import { empleadosDeEmpresa, empresaPorId, pedidoActivoDe, platoPorId, viandasDelMes } from "@/lib/consultas";
 import { aISO, mesISO, diaYNumero } from "@/lib/fechas";
 import { proximoDiaServicio } from "@/lib/horarios";
@@ -63,7 +64,7 @@ export default function Empleados() {
   };
 
   const linkWhatsApp = (u: Usuario) => {
-    const texto = `Hola ${u.nombre.split(" ")[0]}! Ya tenés tu acceso para elegir la vianda de ${estado.configuracion.nombreCasa}.\n\nEntrá en ${typeof window !== "undefined" ? window.location.origin : ""}\nUsuario: ${u.usuario}\nClave inicial: ${empresa.nombre.slice(0, 3).toLowerCase()}${u.usuario}\n\nLa primera vez te va a pedir cambiarla.`;
+    const texto = `Hola ${u.nombre.split(" ")[0]}! Ya tenés tu acceso para elegir la vianda de ${estado.configuracion.nombreCasa}.\n\nEntrá en ${typeof window !== "undefined" ? `${window.location.origin}${BASE_PATH}/` : ""}\nUsuario: ${u.usuario}\nClave inicial: ${empresa.nombre.slice(0, 3).toLowerCase()}${u.usuario}\n\nLa primera vez te va a pedir cambiarla.`;
     const tel = (u.telefono ?? "").replace(/\D/g, "");
     return `https://wa.me/${tel ? `549${tel}` : ""}?text=${encodeURIComponent(texto)}`;
   };
