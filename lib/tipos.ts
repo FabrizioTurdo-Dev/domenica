@@ -23,6 +23,9 @@ export type GrupoMenu = "proteina" | "masa" | "liviano";
 
 export type Etiqueta = "vegetariano" | "sin-tacc" | "liviano" | "con-guarnicion" | "a-eleccion";
 
+/** Lista de la que elige el empleado al pedir un plato. */
+export type TipoOpcion = "guarnicion" | "salsa" | "empanada" | "tartin" | "ingrediente";
+
 export interface Plato {
   id: string;
   nombre: string;
@@ -30,6 +33,13 @@ export interface Plato {
   categoria: CategoriaPlato;
   etiquetas: Etiqueta[];
   activo: boolean;
+  /** Precio en pesos, opcional y de referencia. Solo lo ve Doménica; no se usa para calcular lo cobrado. */
+  precio?: number;
+  /** Qué elige el empleado con este plato (sin valor = nada) y cuántas opciones como máximo. */
+  opciones?: TipoOpcion;
+  maxOpciones?: number;
+  /** Dirección de la foto, si tiene. */
+  foto?: string;
   /** Días de la semana en que se puede ofrecer (1 = lunes … 5 = viernes). Vacío = todos. */
   diasPermitidos?: number[];
   /** Fecha ISO de la última vez que salió en un menú publicado. */
@@ -56,7 +66,18 @@ export interface Usuario {
   telefono?: string;
   legajo?: string;
   activo: boolean;
+  /** Entró con la clave inicial y todavía no la cambió. */
+  debeCambiarClave?: boolean;
   creadoEl: string;
+}
+
+/** Datos para que alguien entre por primera vez. La clave no se guarda: se ve una sola vez. */
+export interface Acceso {
+  usuarioId: string;
+  nombre: string;
+  usuario: string;
+  clave: string;
+  telefono?: string;
 }
 
 export type TipoMenu = "automatico" | "especial";
@@ -85,6 +106,16 @@ export interface Pedido {
   actualizadoEl: string;
 }
 
+/** Un pago de una empresa a Doménica. Puede haber varios para el mismo mes. Solo lo ve Doménica. */
+export interface Ingreso {
+  id: string;
+  empresaId: string;
+  mes: string; // yyyy-MM que se está pagando
+  monto: number;
+  nota?: string;
+  creadoEl: string;
+}
+
 export interface Feriado {
   fecha: string;
   motivo: string;
@@ -105,10 +136,12 @@ export interface Sesion {
 export interface EstadoApp {
   version: number;
   platos: Plato[];
+  opciones: Record<TipoOpcion, readonly string[]>;
   empresas: Empresa[];
   usuarios: Usuario[];
   menus: MenuDia[];
   pedidos: Pedido[];
+  ingresos: Ingreso[];
   feriados: Feriado[];
   configuracion: Configuracion;
   sesion: Sesion | null;

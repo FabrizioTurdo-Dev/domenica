@@ -80,7 +80,7 @@ export function SelectorPlato({
                 onClick={() => onElegir(p.id)}
                 className="flex w-full items-center gap-3 py-3 text-left hover:bg-muted-soft/60 -mx-2 px-2 rounded-[10px]"
               >
-                <FotoPlato categoria={p.categoria} tamano="sm" />
+                <FotoPlato categoria={p.categoria} foto={p.foto} tamano="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium leading-tight">{p.nombre}</p>
                   <p className="mt-0.5 truncate text-xs text-muted">{p.descripcion}</p>

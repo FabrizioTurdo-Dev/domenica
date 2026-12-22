@@ -43,8 +43,7 @@ export function PanelLateral({
   const { acciones, ahora, estado } = useStore();
 
   const salir = () => {
-    acciones.cerrarSesion();
-    router.push("/");
+    void acciones.cerrarSesion().finally(() => router.push("/"));
   };
 
   const esActivo = (item: ItemMenu) =>

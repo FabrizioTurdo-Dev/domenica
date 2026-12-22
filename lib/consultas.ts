@@ -57,6 +57,67 @@ export function produccionDeDia(estado: EstadoApp, fecha: string): { plato: Plat
     .sort((a, b) => b.cantidad - a.cantidad);
 }
 
+export interface Conteo {
+  nombre: string;
+  cantidad: number;
+}
+
+export interface PlatoCocina {
+  plato: Plato;
+  cantidad: number;
+  /** Cuántas viandas van con cada elección. En los platos de varios gustos, cada combinación. */
+  elecciones: Conteo[];
+  /** Solo en los platos de varios gustos: cuántas viandas llevan cada uno. */
+  porOpcion: Conteo[];
+  sinElegir: number;
+  aclaraciones: { id: string; texto: string; empleado: string; empresa: string }[];
+}
+
+/** Lo que hay que cocinar en un día, sumando todas las empresas. */
+export function cocinaDeDia(
+  estado: EstadoApp,
+  fecha: string,
+): { total: number; platos: PlatoCocina[]; acompanamientos: { tipo: "guarnicion" | "salsa"; conteo: Conteo[] }[] } {
+  const pedidos = pedidosActivosDeDia(estado, fecha);
+  const contar = (nombres: string[]): Conteo[] => {
+    const mapa = new Map<string, number>();
+    for (const n of nombres) mapa.set(n, (mapa.get(n) ?? 0) + 1);
+    return [...mapa].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre, "es"));
+  };
+  // "Pollo, Carne" y "Carne, Pollo" son lo mismo: se ordena siempre igual.
+  const elegidas = (p: Pedido) => (p.guarnicion ? p.guarnicion.split(", ").sort((a, b) => a.localeCompare(b, "es")) : []);
+
+  const platos = produccionDeDia(estado, fecha).map(({ plato, cantidad }): PlatoCocina => {
+    const suyos = pedidos.filter((p) => p.platoId === plato.id);
+    const selecciones = suyos.map(elegidas).filter((s) => s.length > 0);
+    return {
+      plato,
+      cantidad,
+      elecciones: contar(selecciones.map((s) => s.join(", "))),
+      porOpcion: (plato.maxOpciones ?? 1) > 1 ? contar(selecciones.flat()) : [],
+      sinElegir: plato.opciones ? cantidad - selecciones.length : 0,
+      aclaraciones: suyos
+        .filter((p) => p.aclaracion)
+        .map((p) => ({
+          id: p.id,
+          texto: p.aclaracion!,
+          empleado: usuarioPorId(estado, p.empleadoId)?.nombre ?? "Empleado",
+          empresa: empresaPorId(estado, p.empresaId)?.nombre ?? "",
+        }))
+        .sort((a, b) => a.empresa.localeCompare(b.empresa, "es") || a.empleado.localeCompare(b.empleado, "es")),
+    };
+  });
+
+  const acompanamientos = (["guarnicion", "salsa"] as const)
+    .map((tipo) => ({
+      tipo,
+      conteo: contar(pedidos.filter((p) => platoPorId(estado, p.platoId)?.opciones === tipo).flatMap(elegidas)),
+    }))
+    .filter((a) => a.conteo.length > 0);
+
+  return { total: pedidos.length, platos, acompanamientos };
+}
+
 export interface GrupoEmpresa {
   empresa: Empresa;
   pedidos: { pedido: Pedido; empleado: Usuario; plato: Plato }[];
@@ -85,12 +146,25 @@ export function empleadosDeEmpresa(estado: EstadoApp, empresaId: string): Usuari
     .sort((a, b) => Number(b.activo) - Number(a.activo) || a.nombre.localeCompare(b.nombre, "es"));
 }
 
-/** Viandas por empresa en un mes (yyyy-MM). Cuenta confirmadas y entregadas. */
-export function resumenMensual(estado: EstadoApp, mes: string): { empresa: Empresa; viandas: number; empleados: number }[] {
+export interface ResumenEmpresa {
+  empresa: Empresa;
+  viandas: number;
+  empleados: number;
+  /** Suma de los pagos que Doménica registró para ese mes. */
+  cobrado: number;
+}
+
+/** Viandas pedidas y cobros registrados por empresa en un mes (yyyy-MM). Solo para Doménica. */
+export function resumenMensual(estado: EstadoApp, mes: string): ResumenEmpresa[] {
   return estado.empresas
     .map((empresa) => {
       const del = estado.pedidos.filter((p) => p.empresaId === empresa.id && p.estado !== "cancelado" && mesISO(p.fecha) === mes);
-      return { empresa, viandas: del.length, empleados: new Set(del.map((p) => p.empleadoId)).size };
+      return {
+        empresa,
+        viandas: del.length,
+        empleados: new Set(del.map((p) => p.empleadoId)).size,
+        cobrado: estado.ingresos.filter((i) => i.empresaId === empresa.id && i.mes === mes).reduce((s, i) => s + i.monto, 0),
+      };
     })
     .sort((a, b) => b.viandas - a.viandas);
 }
@@ -102,6 +176,19 @@ export function viandasDelMes(estado: EstadoApp, empresaId: string, mes: string)
 /** Meses con al menos un pedido, del más reciente al más viejo. */
 export function mesesConPedidos(estado: EstadoApp): string[] {
   return [...new Set(estado.pedidos.map((p) => mesISO(p.fecha)))].sort().reverse();
+}
+
+/** 12500 → "$ 12.500" */
+export function pesos(monto: number) {
+  const decimales = Number.isInteger(monto) ? 0 : 2;
+  return `$ ${monto.toLocaleString("es-AR", { minimumFractionDigits: decimales, maximumFractionDigits: 2 })}`;
+}
+
+/** Lee un monto escrito a la argentina: "1.250.000,50" → 1250000.5. Devuelve undefined si no se entiende. */
+export function leerPesos(texto: string): number | undefined {
+  const t = texto.replace(/[$\s]/g, "");
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,2})?$/.test(t)) return undefined;
+  return Number(t.replace(/\./g, "").replace(",", "."));
 }
 
 export function iniciales(nombre: string) {

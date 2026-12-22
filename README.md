@@ -5,20 +5,22 @@ Las empresas contratan un abono, dan de alta a sus empleados y cada empleado eli
 del menú de la semana desde el celular. Doménica recibe los pedidos ya separados por empresa,
 listos para cocinar, rotular y repartir. Nadie paga ni ve precios dentro de la app.
 
-> **Estado actual: mockup funcional.** Toda la lógica corre en el navegador y los datos
-> se guardan en `localStorage` del dispositivo. No hay base de datos ni login real todavía.
-> Sirve para recorrer los tres paneles, probar los flujos y ajustar el diseño antes de
-> conectar Supabase.
+La misma app tiene dos versiones:
 
-## Qué se puede probar
+- **Real** (por defecto): usuarios, permisos y datos en Supabase. Se publica en
+  `https://fabrizioturdo-dev.github.io/domenica/plataforma/`.
+- **Demo** (`NEXT_PUBLIC_DEMO=1`): datos de ejemplo guardados en el navegador, con accesos de un clic.
+  Se publica en `https://fabrizioturdo-dev.github.io/domenica/`.
+
+## Paneles
 
 | Panel | Para quién | Qué hace |
 | --- | --- | --- |
 | `/app` | Empleado (celular) | Elegir día y plato, guarnición o salsa, aclaraciones, ver y cambiar pedidos |
 | `/empresa` | RRHH o encargado de la empresa | Alta y baja de empleados, carga por lista, pedidos de la planta, resumen del mes |
-| `/admin` | Doménica | Pedidos por día (producción y lista por empresa), hojas y etiquetas imprimibles, menú semanal automático, menús especiales, catálogo de platos, empresas, resumen mensual y configuración |
+| `/admin` | Doménica | Pedidos por día (producción y lista por empresa), detalle diario para la cocina, hojas y etiquetas imprimibles, menú semanal automático, menús especiales, catálogo de platos, empresas, resumen mensual y configuración |
 
-La pantalla de ingreso tiene **accesos de demo** para entrar con un clic como empleado,
+En la demo, la pantalla de ingreso tiene **accesos de demo** para entrar con un clic como empleado,
 empresa o casa de comidas, y un **reloj de demo** para mover la fecha y la hora y ver
 cómo se abren y cierran los días de pedido.
 
@@ -46,6 +48,8 @@ npm run dev
 
 Abre `http://localhost:3000`. Para verlo en el celular, usá la IP de red que muestra la consola.
 
+Para correr la demo en lugar de la versión real, definí `NEXT_PUBLIC_DEMO=1` antes de `npm run dev`.
+
 Otros comandos: `npm run build` (compilación de producción), `npm run lint`.
 
 ## Publicación en GitHub Pages
@@ -53,14 +57,15 @@ Otros comandos: `npm run build` (compilación de producción), `npm run lint`.
 El workflow `.github/workflows/pages.yml` compila y publica en cada push a `main`. Requiere activar
 una sola vez **Settings → Pages → Source: GitHub Actions**.
 
-La app queda en `https://fabrizioturdo-dev.github.io/domenica/`. El prefijo `/domenica` sale de la
-variable `NEXT_PUBLIC_BASE_PATH`, que define el workflow; en local no hace falta.
+El prefijo de cada versión sale de la variable `NEXT_PUBLIC_BASE_PATH`, que define el workflow; en local
+no hace falta.
 
 Los paneles piden sesión: si se abre `/admin/` o `/empresa/` sin haber ingresado, vuelve al inicio.
 
 ## Stack
 
 - [Next.js 16](https://nextjs.org) (App Router, TypeScript, Turbopack)
+- [Supabase](https://supabase.com): base de datos con permisos por fila, usuarios, fotos y una función para dar de alta usuarios
 - [Tailwind CSS 4](https://tailwindcss.com) con los tokens de la identidad visual de Doménica
 - [Lucide](https://lucide.dev) para íconos · tipografías **Bitter** y **DM Sans** (Google Fonts)
 - PWA básica (`app/manifest.ts` e íconos en `public/`) para instalar en el celular
@@ -73,7 +78,7 @@ app/
 ├─ page.tsx                 # ingreso + accesos de demo
 ├─ app/                     # empleado: menú, pedido, mis-pedidos, cuenta
 ├─ empresa/                 # empresa: resumen, empleados, pedidos, resumen del mes
-└─ admin/                   # Doménica: pedidos, imprimir, menu, menu/especiales,
+└─ admin/                   # Doménica: pedidos, cocina, imprimir, menu, menu/especiales,
                             #   platos, empresas, resumen, configuracion
 components/
 ├─ ui/                      # botón, tarjeta, chip, campos, diálogo, avisos, foto de plato
@@ -87,15 +92,14 @@ lib/
 ├─ horarios.ts              # cortes y días de servicio
 ├─ armar-menu.ts            # algoritmo del menú semanal
 ├─ consultas.ts             # lecturas sobre el estado (producción, por empresa, resúmenes)
-└─ store.tsx                # estado en memoria + localStorage; acciones de cada panel
+├─ store-contexto.ts        # contrato común: datos y acciones de cada panel
+├─ store-supabase.tsx       # versión real
+├─ store-demo.tsx           # versión demo (localStorage)
+└─ store.tsx                # elige una u otra
 ```
-
-Las acciones de `lib/store.tsx` tienen la misma firma que tendrán las Server Actions cuando
-se conecte Supabase: el reemplazo es directo, sin tocar las pantallas.
 
 ## Próximos pasos
 
-1. Supabase: tablas, RLS, login real y fotos de platos (ver plan técnico).
-2. Carga masiva de empleados desde archivo `.xlsx` / `.csv`.
-3. Logo definitivo de Doménica y fotos reales de los platos.
-4. Notificaciones (WhatsApp o push) y PWA completa con service worker.
+1. Logo definitivo de Doménica y fotos reales de los platos.
+2. Carga masiva de empleados desde archivo `.xlsx` / `.csv` (hoy se pegan las celdas).
+3. Notificaciones (WhatsApp o push) y PWA completa con service worker.

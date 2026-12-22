@@ -11,7 +11,7 @@ import { aISO, horaCorta } from "@/lib/fechas";
 // No existe en la versión real; se usa solo para presentar la plataforma.
 
 export function RelojDemo({ compacto = false }: { compacto?: boolean }) {
-  const { estado, ahora, acciones } = useStore();
+  const { estado, ahora, demo } = useStore();
   const [fechaEditada, setFecha] = useState<string | null>(null);
   const [horaEditada, setHora] = useState<string | null>(null);
   const fecha = fechaEditada ?? aISO(ahora);
@@ -21,14 +21,16 @@ export function RelojDemo({ compacto = false }: { compacto?: boolean }) {
     const [h, m] = hora.split(":").map(Number);
     const [y, mo, d] = fecha.split("-").map(Number);
     const nueva = new Date(y, mo - 1, d, h || 0, m || 0, 0, 0);
-    acciones.simularAhora(nueva.toISOString());
+    demo?.simularAhora(nueva.toISOString());
   };
 
   const volver = () => {
-    acciones.simularAhora(null);
+    demo?.simularAhora(null);
     setFecha(null);
     setHora(null);
   };
+
+  if (!demo) return null;
 
   return (
     <div className={compacto ? "" : "rounded-[12px] border border-dashed border-wood/50 bg-wood-soft/60 p-4"}>

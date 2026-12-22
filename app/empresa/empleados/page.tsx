@@ -2,23 +2,26 @@
 
 import { useMemo, useState } from "react";
 import { clsx } from "clsx";
-import { FileSpreadsheet, MessageCircle, Search, UserPlus } from "lucide-react";
+import { FileSpreadsheet, KeyRound, Search, UserPlus } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { AreaTexto, Campo, Entrada } from "@/components/ui/campos";
 import { Dialogo } from "@/components/ui/dialogo";
 import { Chip } from "@/components/ui/chip";
 import { Encabezado, Kpi, Tarjeta } from "@/components/ui/tarjeta";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
+import { DialogoAccesos } from "@/components/ui/accesos";
 import { useStore } from "@/lib/store";
-import { BASE_PATH } from "@/lib/base-path";
 import { empleadosDeEmpresa, empresaPorId, pedidoActivoDe, platoPorId, viandasDelMes } from "@/lib/consultas";
 import { aISO, mesISO, diaYNumero } from "@/lib/fechas";
 import { proximoDiaServicio } from "@/lib/horarios";
+import type { ResultadoAltas } from "@/lib/store-contexto";
 import type { Usuario } from "@/lib/tipos";
 
 export default function Empleados() {
   const { estado, ahora, acciones } = useStore();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
   const usuario = estado.usuarios.find((u) => u.id === estado.sesion?.usuarioId) as Usuario;
   const empresa = empresaPorId(estado, usuario.empresaId!)!;
   const hoy = aISO(ahora);
@@ -28,7 +31,7 @@ export default function Empleados() {
   const [busqueda, setBusqueda] = useState("");
   const [importando, setImportando] = useState(false);
   const [textoImport, setTextoImport] = useState("");
-  const [creado, setCreado] = useState<Usuario | null>(null);
+  const [altas, setAltas] = useState<ResultadoAltas | null>(null);
 
   const empleados = empleadosDeEmpresa(estado, empresa.id);
   const q = busqueda.trim().toLowerCase();
@@ -39,9 +42,11 @@ export default function Empleados() {
   const crear = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.nombre.trim()) return;
-    const nuevo = acciones.crearEmpleado(empresa.id, form);
-    setForm({ nombre: "", telefono: "", legajo: "" });
-    setCreado(nuevo);
+    void ejecutar(async () => {
+      const r = await acciones.crearEmpleados(empresa.id, [form]);
+      if (r.creados.length > 0) setForm({ nombre: "", telefono: "", legajo: "" });
+      setAltas(r);
+    });
   };
 
   const filasImport = useMemo(() => {
@@ -57,16 +62,12 @@ export default function Empleados() {
   }, [textoImport]);
 
   const importar = () => {
-    const n = acciones.importarEmpleados(empresa.id, filasImport);
-    setImportando(false);
-    setTextoImport("");
-    avisar(`${n} empleado${n === 1 ? "" : "s"} dado${n === 1 ? "" : "s"} de alta`);
-  };
-
-  const linkWhatsApp = (u: Usuario) => {
-    const texto = `Hola ${u.nombre.split(" ")[0]}! Ya tenés tu acceso para elegir la vianda de ${estado.configuracion.nombreCasa}.\n\nEntrá en ${typeof window !== "undefined" ? `${window.location.origin}${BASE_PATH}/` : ""}\nUsuario: ${u.usuario}\nClave inicial: ${empresa.nombre.slice(0, 3).toLowerCase()}${u.usuario}\n\nLa primera vez te va a pedir cambiarla.`;
-    const tel = (u.telefono ?? "").replace(/\D/g, "");
-    return `https://wa.me/${tel ? `549${tel}` : ""}?text=${encodeURIComponent(texto)}`;
+    void ejecutar(async () => {
+      const r = await acciones.crearEmpleados(empresa.id, filasImport);
+      setImportando(false);
+      setTextoImport("");
+      setAltas(r);
+    });
   };
 
   return (
@@ -92,8 +93,8 @@ export default function Empleados() {
           <Campo etiqueta="Legajo (opcional)" ayuda="Si lo cargás, es su usuario.">
             <Entrada value={form.legajo} onChange={(e) => setForm({ ...form, legajo: e.target.value })} placeholder="1234" />
           </Campo>
-          <Boton type="submit" className="md:mb-[1.4rem]">
-            <UserPlus className="h-4 w-4" /> Crear y enviar acceso
+          <Boton type="submit" className="md:mb-[1.4rem]" disabled={ocupado}>
+            <UserPlus className="h-4 w-4" /> {ocupado ? "Creando…" : "Crear acceso"}
           </Boton>
         </div>
       </form>
@@ -137,16 +138,19 @@ export default function Empleados() {
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
                         {e.activo && (
-                          <a
-                            href={linkWhatsApp(e)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-border text-primary hover:bg-sage-soft"
-                            title="Reenviar acceso por WhatsApp"
-                            aria-label="Reenviar acceso por WhatsApp"
+                          <button
+                            type="button"
+                            disabled={ocupado}
+                            onClick={() => {
+                              if (!window.confirm(`¿Generar una clave nueva para ${e.nombre}? La anterior deja de servir.`)) return;
+                              void ejecutar(async () => setAltas({ creados: [await acciones.nuevoAcceso(e.id)], errores: [] }));
+                            }}
+                            className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-border text-primary hover:bg-sage-soft disabled:opacity-50"
+                            title="Generar clave nueva"
+                            aria-label={`Generar clave nueva para ${e.nombre}`}
                           >
-                            <MessageCircle className="h-4 w-4" />
-                          </a>
+                            <KeyRound className="h-4 w-4" />
+                          </button>
                         )}
                         {e.activo ? (
                           <Boton
@@ -154,8 +158,10 @@ export default function Empleados() {
                             tamano="sm"
                             onClick={() => {
                               if (window.confirm(`¿Dar de baja a ${e.nombre}? Sus pedidos futuros se cancelan.`)) {
-                                acciones.darDeBaja(e.id);
-                                avisar(`${e.nombre} dado de baja`, "info");
+                                void ejecutar(async () => {
+                                  await acciones.darDeBaja(e.id);
+                                  avisar(`Baja registrada: ${e.nombre}`, "info");
+                                });
                               }
                             }}
                           >
@@ -166,8 +172,10 @@ export default function Empleados() {
                             variante="secundario"
                             tamano="sm"
                             onClick={() => {
-                              acciones.reactivar(e.id);
-                              avisar(`${e.nombre} reactivado`);
+                              void ejecutar(async () => {
+                                await acciones.reactivar(e.id);
+                                avisar(`Acceso reactivado: ${e.nombre}`);
+                              });
                             }}
                           >
                             Reactivar
@@ -183,38 +191,7 @@ export default function Empleados() {
         </div>
       </Tarjeta>
 
-      {/* Acceso creado */}
-      <Dialogo
-        abierto={!!creado}
-        onCerrar={() => setCreado(null)}
-        titulo="Acceso creado"
-        descripcion={creado ? `${creado.nombre} ya puede entrar a elegir su vianda.` : undefined}
-        ancho="sm"
-        pie={
-          <>
-            <Boton variante="secundario" onClick={() => setCreado(null)}>
-              Listo
-            </Boton>
-            {creado && (
-              <a href={linkWhatsApp(creado)} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#25D366] px-4 font-medium text-white hover:brightness-95">
-                <MessageCircle className="h-4 w-4" /> Enviar por WhatsApp
-              </a>
-            )}
-          </>
-        }
-      >
-        {creado && (
-          <div className="rounded-[10px] bg-background p-4 text-[15px]">
-            <p>
-              <span className="text-muted">Usuario:</span> <strong>{creado.usuario}</strong>
-            </p>
-            <p className="mt-1">
-              <span className="text-muted">Clave inicial:</span> <strong>{empresa.nombre.slice(0, 3).toLowerCase()}{creado.usuario}</strong>
-            </p>
-            <p className="mt-3 text-sm text-muted">La primera vez que entre, la app le pide cambiar la clave.</p>
-          </div>
-        )}
-      </Dialogo>
+      <DialogoAccesos accesos={altas?.creados ?? null} errores={altas?.errores} onCerrar={() => setAltas(null)} />
 
       {/* Importar */}
       <Dialogo
@@ -227,8 +204,8 @@ export default function Empleados() {
             <Boton variante="secundario" onClick={() => setImportando(false)}>
               Cancelar
             </Boton>
-            <Boton onClick={importar} disabled={filasImport.length === 0}>
-              Dar de alta {filasImport.length > 0 ? `${filasImport.length} empleado${filasImport.length === 1 ? "" : "s"}` : ""}
+            <Boton onClick={importar} disabled={filasImport.length === 0 || ocupado}>
+              {ocupado ? "Creando…" : "Dar de alta"} {filasImport.length > 0 ? `${filasImport.length} empleado${filasImport.length === 1 ? "" : "s"}` : ""}
             </Boton>
           </>
         }
@@ -242,7 +219,7 @@ export default function Empleados() {
             className="font-mono text-sm"
           />
           <p className="text-xs text-muted">
-            En la versión final vas a poder subir el archivo .xlsx o .csv directamente. Acá alcanza con copiar y pegar las celdas.
+            Copiá las celdas en tu Excel y pegalas acá. Al terminar vas a ver el usuario y la clave de cada uno.
           </p>
           {filasImport.length > 0 && (
             <div className="overflow-hidden rounded-[10px] border border-border">

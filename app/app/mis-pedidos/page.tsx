@@ -8,6 +8,7 @@ import { ChipEstadoPedido } from "@/components/ui/chip";
 import { Dialogo } from "@/components/ui/dialogo";
 import { Vacio } from "@/components/ui/tarjeta";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
 import { useStore } from "@/lib/store";
 import { empresaPorId, pedidosDeEmpleado, platoPorId } from "@/lib/consultas";
 import { aISO, capitalizar, diaYNumero } from "@/lib/fechas";
@@ -17,6 +18,7 @@ import type { Pedido, Usuario } from "@/lib/tipos";
 export default function MisPedidos() {
   const { estado, ahora, acciones } = useStore();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
   const usuario = estado.usuarios.find((u) => u.id === estado.sesion?.usuarioId) as Usuario;
   const empresa = usuario.empresaId ? empresaPorId(estado, usuario.empresaId) : undefined;
   const hoy = aISO(ahora);
@@ -27,9 +29,11 @@ export default function MisPedidos() {
 
   const cancelar = () => {
     if (!aCancelar) return;
-    acciones.cancelarPedido(aCancelar.id);
-    setACancelar(null);
-    avisar("Pedido cancelado", "info");
+    void ejecutar(async () => {
+      await acciones.cancelarPedido(aCancelar.id);
+      setACancelar(null);
+      avisar("Pedido cancelado", "info");
+    });
   };
 
   return (
@@ -127,7 +131,7 @@ export default function MisPedidos() {
             <Boton variante="secundario" onClick={() => setACancelar(null)}>
               Volver
             </Boton>
-            <Boton variante="peligro" onClick={cancelar} className="bg-danger text-white border-danger hover:bg-danger/90">
+            <Boton variante="peligro" onClick={cancelar} disabled={ocupado} className="bg-danger text-white border-danger hover:bg-danger/90">
               Sí, cancelar
             </Boton>
           </>

@@ -10,14 +10,16 @@ import { Tarjeta } from "@/components/ui/tarjeta";
 import { SelectorPlato } from "@/components/admin/selector-plato";
 import { CabeceraMenu } from "@/components/admin/cabecera-menu";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
 import { useStore } from "@/lib/store";
 import { menuDe, pedidosActivosDeDia, platoPorId } from "@/lib/consultas";
 import { aISO, diasDeSemana, lunesDe, nombreDiaCorto, numeroDia, rangoSemana, sumarDias } from "@/lib/fechas";
-import { esFeriado, limitePedido } from "@/lib/horarios";
+import { esDiaServicio, esFeriado, limitePedido } from "@/lib/horarios";
 
 export default function MenuSemanal() {
   const { estado, ahora, acciones } = useStore();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
   const cfg = estado.configuracion;
   const [lunes, setLunes] = useState(() => lunesDe(aISO(ahora)));
   const [cambiando, setCambiando] = useState<{ fecha: string; indice: number | null } | null>(null);
@@ -29,28 +31,37 @@ export default function MenuSemanal() {
   const hayBorrador = menus.some((m) => m && m.estado === "borrador");
   const esSemanaPasada = sumarDias(lunes, 6) < aISO(ahora);
 
-  const publicar = () => {
-    acciones.publicarSemana(lunes, true);
-    avisar("Semana publicada: los empleados ya pueden pedir");
-  };
+  // Volver a armar toca solo borradores automáticos (o días sin menú) que todavía no pasaron.
+  const hayParaArmar = dias.some((d, i) => {
+    const m = menus[i];
+    return d > aISO(ahora) && esDiaServicio(d, cfg, estado.feriados) && (!m || (m.tipo === "automatico" && m.estado === "borrador"));
+  });
+
+  const publicar = () =>
+    void ejecutar(async () => {
+      await acciones.publicarSemana(lunes, true);
+      avisar("Semana publicada: los empleados ya pueden pedir");
+    });
 
   const despublicar = () => {
     const conPedidos = dias.filter((d) => pedidosActivosDeDia(estado, d).length > 0);
     if (conPedidos.length > 0 && !window.confirm(`Hay pedidos para ${conPedidos.length} día(s) de esta semana. ¿Volver a borrador igual?`)) return;
-    acciones.publicarSemana(lunes, false);
-    avisar("Semana vuelta a borrador", "info");
+    void ejecutar(async () => {
+      await acciones.publicarSemana(lunes, false);
+      avisar("Semana vuelta a borrador", "info");
+    });
   };
 
-  const rearmar = () => {
-    if (todoPublicado && !window.confirm("La semana ya está publicada. ¿Volver a armar los días automáticos? Los pedidos existentes se mantienen pero algunos platos pueden cambiar.")) return;
-    acciones.rearmarSemana(lunes);
-    avisar("Menú armado de nuevo", "info");
-  };
+  const rearmar = () =>
+    void ejecutar(async () => {
+      await acciones.rearmarSemana(lunes);
+      avisar("Menú armado de nuevo", "info");
+    });
 
   const elegirPlato = (platoId: string) => {
     if (!cambiando) return;
-    if (cambiando.indice === null) acciones.agregarPlatoAMenu(cambiando.fecha, platoId);
-    else acciones.cambiarPlatoDeMenu(cambiando.fecha, cambiando.indice, platoId);
+    const { fecha, indice } = cambiando;
+    void ejecutar(() => (indice === null ? acciones.agregarPlatoAMenu(fecha, platoId) : acciones.cambiarPlatoDeMenu(fecha, indice, platoId)));
     setCambiando(null);
   };
 
@@ -81,15 +92,15 @@ export default function MenuSemanal() {
         </div>
         {!esSemanaPasada && (
           <div className="flex flex-wrap gap-2">
-            <Boton variante="secundario" onClick={rearmar}>
+            <Boton variante="secundario" onClick={rearmar} disabled={ocupado || !hayParaArmar}>
               <RefreshCw className="h-4 w-4" /> Volver a armar
             </Boton>
             {todoPublicado ? (
-              <Boton variante="secundario" onClick={despublicar}>
+              <Boton variante="secundario" onClick={despublicar} disabled={ocupado}>
                 Volver a borrador
               </Boton>
             ) : (
-              <Boton onClick={publicar} disabled={!hayBorrador}>
+              <Boton onClick={publicar} disabled={!hayBorrador || ocupado}>
                 Publicar semana
               </Boton>
             )}
@@ -134,7 +145,7 @@ export default function MenuSemanal() {
                       if (!plato) return null;
                       return (
                         <li key={`${id}-${i}`} className="flex items-center gap-2.5 rounded-[10px] bg-background p-2">
-                          <FotoPlato categoria={plato.categoria} tamano="xs" />
+                          <FotoPlato categoria={plato.categoria} foto={plato.foto} tamano="xs" />
                           <span className="min-w-0 flex-1 text-sm font-medium leading-tight">{plato.nombre}</span>
                           {!cerrado && (
                             <div className="flex shrink-0">
@@ -149,7 +160,8 @@ export default function MenuSemanal() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => acciones.quitarPlatoDeMenu(fecha, i)}
+                                disabled={ocupado}
+                                onClick={() => void ejecutar(() => acciones.quitarPlatoDeMenu(fecha, i))}
                                 className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-danger"
                                 aria-label="Quitar plato"
                                 title="Quitar"

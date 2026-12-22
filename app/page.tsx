@@ -20,7 +20,8 @@ const ACCESOS: { rol: Rol; usuarioId: string; titulo: string; detalle: string; I
 ];
 
 export default function PaginaIngreso() {
-  const { estado, hidratado, acciones } = useStore();
+  const { estado, hidratado, acciones, demo, error: errorCarga, reintentar } = useStore();
+  const [entrando, setEntrando] = useState(false);
   const router = useRouter();
   const [usuario, setUsuario] = useState("");
   const [clave, setClave] = useState("");
@@ -34,24 +35,25 @@ export default function PaginaIngreso() {
   }, [hidratado, estado, router]);
 
   const entrarComo = (usuarioId: string, rol: Rol) => {
-    acciones.iniciarSesion(usuarioId);
+    demo?.iniciarSesion(usuarioId);
     router.push(RUTA_POR_ROL[rol] as never);
   };
 
-  const enviar = (e: React.FormEvent) => {
+  const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
-    const buscado = usuario.trim().toLowerCase();
-    const encontrado = estado.usuarios.find((u) => u.usuario.toLowerCase() === buscado);
-    if (!encontrado) {
-      setError("No encontramos ese usuario. Probá con uno de los accesos de demo.");
-      return;
-    }
-    if (!encontrado.activo) {
-      setError("Este usuario fue dado de baja por su empresa.");
+    if (!usuario.trim() || (!demo && !clave)) {
+      setError(demo ? "Escribí tu usuario." : "Escribí tu usuario y tu clave.");
       return;
     }
     setError(null);
-    entrarComo(encontrado.id, encontrado.rol);
+    setEntrando(true);
+    try {
+      await acciones.ingresar(usuario, clave); // al quedar la sesión abierta, el efecto de arriba lleva al panel
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo ingresar.");
+    } finally {
+      setEntrando(false);
+    }
   };
 
   return (
@@ -83,7 +85,9 @@ export default function PaginaIngreso() {
         </div>
 
         <p className="relative mt-10 text-xs text-white/60 lg:mt-0">
-          Versión de demostración · Los datos son de ejemplo y se guardan solo en este dispositivo.
+          {demo
+            ? "Versión de demostración · Los datos son de ejemplo y se guardan solo en este dispositivo."
+            : "Doménica · Comidas caseras · Chacabuco 1775, Ing. Maschwitz"}
         </p>
       </section>
 
@@ -112,12 +116,28 @@ export default function PaginaIngreso() {
                 autoComplete="current-password"
               />
             </Campo>
-            {error && <p className="text-sm text-danger">{error}</p>}
-            <Boton type="submit" tamano="lg" className="mt-1">
-              Entrar <ArrowRight className="h-4 w-4" />
+            {error && (
+              <p role="alert" className="text-sm text-danger">
+                {error}
+              </p>
+            )}
+            {errorCarga && !error && (
+              <p role="alert" className="text-sm text-danger">
+                {errorCarga}{" "}
+                <button type="button" onClick={reintentar} className="font-medium underline">
+                  Reintentar
+                </button>
+              </p>
+            )}
+            <Boton type="submit" tamano="lg" className="mt-1" disabled={entrando || !hidratado}>
+              {entrando ? "Entrando…" : "Entrar"} <ArrowRight className="h-4 w-4" />
             </Boton>
           </form>
 
+          {!demo && <p className="mt-6 text-sm text-muted">¿Perdiste tu clave? Pedile una nueva a quien te dio el acceso.</p>}
+
+          {demo && (
+            <>
           <div className="my-8 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
             <span className="h-px flex-1 bg-border" />
             Accesos de demo
@@ -150,7 +170,7 @@ export default function PaginaIngreso() {
               type="button"
               onClick={() => {
                 if (window.confirm("¿Volver a cargar los datos de ejemplo? Se pierden los cambios hechos en esta demo.")) {
-                  acciones.reiniciarDemo();
+                  demo.reiniciarDemo();
                 }
               }}
               className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground"
@@ -158,6 +178,8 @@ export default function PaginaIngreso() {
               <RotateCcw className="h-3.5 w-3.5" /> Reiniciar datos de ejemplo
             </button>
           </div>
+            </>
+          )}
         </div>
       </section>
     </div>

@@ -11,6 +11,7 @@ import { Tarjeta, Vacio } from "@/components/ui/tarjeta";
 import { SelectorPlato } from "@/components/admin/selector-plato";
 import { CabeceraMenu } from "@/components/admin/cabecera-menu";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
 import { useStore } from "@/lib/store";
 import { menuDe, pedidosActivosDeDia, platoPorId, usuarioPorId } from "@/lib/consultas";
 import { aISO, fechaLarga, sumarDias } from "@/lib/fechas";
@@ -19,6 +20,7 @@ import type { MenuDia } from "@/lib/tipos";
 export default function Especiales() {
   const { estado, ahora, acciones } = useStore();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
   const hoy = aISO(ahora);
   const especiales = estado.menus.filter((m) => m.tipo === "especial").sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
   const proximos = especiales.filter((m) => m.fecha >= hoy);
@@ -32,15 +34,19 @@ export default function Especiales() {
 
   const guardar = (publicar: boolean) => {
     if (!editando || editando.platoIds.length === 0) return;
-    acciones.guardarEspecial({ ...editando, estado: publicar ? "publicado" : "borrador" });
-    setEditando(null);
-    avisar(publicar ? "Menú especial publicado" : "Menú especial guardado como borrador");
+    void ejecutar(async () => {
+      await acciones.guardarEspecial({ ...editando, estado: publicar ? "publicado" : "borrador" });
+      setEditando(null);
+      avisar(publicar ? "Menú especial publicado" : "Menú especial guardado como borrador");
+    });
   };
 
   const quitar = (fecha: string) => {
     if (!window.confirm("¿Quitar el menú especial? Ese día vuelve al menú automático.")) return;
-    acciones.quitarEspecial(fecha);
-    avisar("Menú especial quitado", "info");
+    void ejecutar(async () => {
+      await acciones.quitarEspecial(fecha);
+      avisar("El día volvió al menú automático, en borrador", "info");
+    });
   };
 
   const afectados = editando ? pedidosActivosDeDia(estado, editando.fecha).filter((p) => !editando.platoIds.includes(p.platoId)) : [];
@@ -88,10 +94,10 @@ export default function Especiales() {
             <Boton variante="secundario" onClick={() => setEditando(null)}>
               Cancelar
             </Boton>
-            <Boton variante="secundario" onClick={() => guardar(false)} disabled={!editando || editando.platoIds.length === 0}>
+            <Boton variante="secundario" onClick={() => guardar(false)} disabled={!editando || editando.platoIds.length === 0 || ocupado}>
               Guardar borrador
             </Boton>
-            <Boton onClick={() => guardar(true)} disabled={!editando || editando.platoIds.length === 0}>
+            <Boton onClick={() => guardar(true)} disabled={!editando || editando.platoIds.length === 0 || ocupado}>
               Publicar
             </Boton>
           </>
@@ -120,7 +126,7 @@ export default function Especiales() {
                   if (!plato) return null;
                   return (
                     <li key={id} className="flex items-center gap-3 rounded-[10px] bg-background p-2">
-                      <FotoPlato categoria={plato.categoria} tamano="xs" />
+                      <FotoPlato categoria={plato.categoria} foto={plato.foto} tamano="xs" />
                       <span className="flex-1 text-sm font-medium">{plato.nombre}</span>
                       <button
                         type="button"
@@ -150,7 +156,7 @@ export default function Especiales() {
                     Hay {afectados.length} pedido{afectados.length === 1 ? "" : "s"} para ese día con platos que no están en este menú.
                   </p>
                   <p className="mt-1 text-warning/90">
-                    Al publicar, se avisará a: {afectados.map((p) => usuarioPorId(estado, p.empleadoId)?.nombre).filter(Boolean).join(", ")}.
+                    Avisales que vuelvan a elegir: {afectados.map((p) => usuarioPorId(estado, p.empleadoId)?.nombre).filter(Boolean).join(", ")}.
                   </p>
                 </div>
               </div>
@@ -193,7 +199,7 @@ function TarjetaEspecial({ menu, onEditar, onQuitar }: { menu: MenuDia; onEditar
           const plato = platoPorId(estado, id);
           return plato ? (
             <li key={id} className="flex items-center gap-2 text-sm">
-              <FotoPlato categoria={plato.categoria} tamano="xs" className="h-7 w-7 rounded-md" />
+              <FotoPlato categoria={plato.categoria} foto={plato.foto} tamano="xs" className="h-7 w-7 rounded-md" />
               {plato.nombre}
             </li>
           ) : null;

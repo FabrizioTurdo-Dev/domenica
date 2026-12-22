@@ -1,11 +1,12 @@
 "use client";
 
-import { BarChart3, Building2, ClipboardList, Settings, UtensilsCrossed } from "lucide-react";
+import { BarChart3, Building2, ChefHat, ClipboardList, Settings, UtensilsCrossed } from "lucide-react";
 import { Guardia } from "@/components/shell/guardia";
 import { PanelLateral, type ItemMenu } from "@/components/shell/panel-lateral";
 
 const ITEMS: ItemMenu[] = [
   { href: "/admin", etiqueta: "Pedidos", Icono: ClipboardList, exacto: true },
+  { href: "/admin/cocina", etiqueta: "Cocina", Icono: ChefHat },
   { href: "/admin/menu", etiqueta: "Menú y platos", Icono: UtensilsCrossed, rutas: ["/admin/platos"] },
   { href: "/admin/empresas", etiqueta: "Empresas", Icono: Building2 },
   { href: "/admin/resumen", etiqueta: "Resumen mensual", Icono: BarChart3 },

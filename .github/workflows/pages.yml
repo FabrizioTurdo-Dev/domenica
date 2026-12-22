@@ -24,9 +24,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # Se publican las dos versiones: la demo en la raíz del sitio y la real en /plataforma.
+      - name: Compilar la versión real
+        run: npm run build && mv out "$RUNNER_TEMP/sitio-real" && rm -rf .next
         env:
-          # La app queda en https://<usuario>.github.io/<repo>/
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/plataforma
+      - name: Compilar la demo
+        run: npm run build && mv "$RUNNER_TEMP/sitio-real" out/plataforma
+        env:
+          NEXT_PUBLIC_DEMO: "1"
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v5
         with:

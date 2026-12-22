@@ -16,8 +16,7 @@ import {
 import { clsx } from "clsx";
 import type { CategoriaPlato } from "@/lib/tipos";
 
-// Mientras no haya fotos reales, cada plato muestra una ficha con un ícono por categoría.
-// Cuando Doménica suba la foto, este componente la mostrará en su lugar.
+// Muestra la foto del plato o, si no tiene, una ficha con un ícono por categoría.
 
 const ICONOS: Record<CategoriaPlato, { Icono: LucideIcon; fondo: string }> = {
   carnes: { Icono: Beef, fondo: "bg-[#efe3d6] text-[#8a5a3a]" },
@@ -37,16 +36,22 @@ const ICONOS: Record<CategoriaPlato, { Icono: LucideIcon; fondo: string }> = {
 
 export function FotoPlato({
   categoria,
+  foto,
   tamano = "md",
   className,
 }: {
   categoria: CategoriaPlato;
+  foto?: string;
   tamano?: "xs" | "sm" | "md" | "lg";
   className?: string;
 }) {
   const { Icono, fondo } = ICONOS[categoria];
   const dims = { xs: "h-10 w-10 rounded-lg", sm: "h-14 w-14 rounded-[10px]", md: "h-20 w-20 rounded-[12px]", lg: "h-28 w-28 rounded-[14px]" }[tamano];
   const icono = { xs: "h-5 w-5", sm: "h-6 w-6", md: "h-8 w-8", lg: "h-10 w-10" }[tamano];
+  if (foto) {
+    // eslint-disable-next-line @next/next/no-img-element -- export estático: no hay servidor que optimice imágenes
+    return <img src={foto} alt="" loading="lazy" className={clsx("shrink-0 object-cover", dims, className)} />;
+  }
   return (
     <div className={clsx("flex shrink-0 items-center justify-center", dims, fondo, className)} aria-hidden>
       <Icono className={clsx(icono, "opacity-80")} strokeWidth={1.6} />

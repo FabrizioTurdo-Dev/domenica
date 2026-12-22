@@ -72,10 +72,10 @@ export function armarSemana({ lunesISO, platos, menus, cfg, feriados, semilla, r
   const usadosSemana = new Set<string>();
   const resultado: MenuDia[] = [];
 
-  // Los especiales (y, si no se rearma, los ya existentes) fijan platos que no se repiten en la semana.
+  // Los especiales, los publicados y, si no se rearma, los ya existentes fijan platos que no se repiten en la semana.
   for (const d of dias) {
     const ex = existentes.get(d);
-    if (ex && (ex.tipo === "especial" || (!rearmar && ex.estado === "publicado") || !rearmar)) {
+    if (ex && (ex.tipo === "especial" || ex.estado === "publicado" || !rearmar)) {
       ex.platoIds.forEach((id) => usadosSemana.add(id));
     }
   }

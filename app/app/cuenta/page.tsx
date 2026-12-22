@@ -3,10 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { KeyRound, LogOut, ChevronRight } from "lucide-react";
-import { Boton } from "@/components/ui/boton";
-import { Campo, Entrada } from "@/components/ui/campos";
+import { FormularioClave } from "@/components/shell/cambio-clave";
 import { Dialogo } from "@/components/ui/dialogo";
-import { useAvisar } from "@/components/ui/avisos";
 import { useStore } from "@/lib/store";
 import { empresaPorId, iniciales } from "@/lib/consultas";
 import type { Usuario } from "@/lib/tipos";
@@ -14,14 +12,12 @@ import type { Usuario } from "@/lib/tipos";
 export default function Cuenta() {
   const { estado, acciones } = useStore();
   const router = useRouter();
-  const avisar = useAvisar();
   const usuario = estado.usuarios.find((u) => u.id === estado.sesion?.usuarioId) as Usuario;
   const empresa = usuario.empresaId ? empresaPorId(estado, usuario.empresaId) : undefined;
   const [cambiandoClave, setCambiandoClave] = useState(false);
 
   const salir = () => {
-    acciones.cerrarSesion();
-    router.push("/");
+    void acciones.cerrarSesion().finally(() => router.push("/"));
   };
 
   return (
@@ -72,33 +68,8 @@ export default function Cuenta() {
         onCerrar={() => setCambiandoClave(false)}
         titulo="Cambiar clave"
         ancho="sm"
-        pie={
-          <>
-            <Boton variante="secundario" onClick={() => setCambiandoClave(false)}>
-              Cancelar
-            </Boton>
-            <Boton
-              onClick={() => {
-                setCambiandoClave(false);
-                avisar("Clave actualizada");
-              }}
-            >
-              Guardar
-            </Boton>
-          </>
-        }
       >
-        <div className="flex flex-col gap-3">
-          <Campo etiqueta="Clave actual">
-            <Entrada type="password" placeholder="••••••••" />
-          </Campo>
-          <Campo etiqueta="Clave nueva" ayuda="Mínimo 8 caracteres.">
-            <Entrada type="password" placeholder="••••••••" />
-          </Campo>
-          <Campo etiqueta="Repetir clave nueva">
-            <Entrada type="password" placeholder="••••••••" />
-          </Campo>
-        </div>
+        <FormularioClave pideActual onListo={() => setCambiandoClave(false)} />
       </Dialogo>
     </div>
   );

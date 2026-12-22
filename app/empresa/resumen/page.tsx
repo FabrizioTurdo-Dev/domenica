@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Encabezado, Kpi, Tarjeta } from "@/components/ui/tarjeta";
 import { useStore } from "@/lib/store";
@@ -9,10 +9,13 @@ import { aISO, mesISO, nombreMes, sumarMeses } from "@/lib/fechas";
 import type { Usuario } from "@/lib/tipos";
 
 export default function ResumenMesEmpresa() {
-  const { estado, ahora } = useStore();
+  const { estado, ahora, acciones } = useStore();
   const usuario = estado.usuarios.find((u) => u.id === estado.sesion?.usuarioId) as Usuario;
   const empresa = empresaPorId(estado, usuario.empresaId!)!;
   const [mes, setMes] = useState(() => mesISO(aISO(ahora)));
+  useEffect(() => {
+    acciones.asegurarDesde(`${mes}-01`).catch(console.error);
+  }, [acciones, mes]);
 
   const pedidos = estado.pedidos.filter((p) => p.empresaId === empresa.id && p.estado !== "cancelado" && mesISO(p.fecha) === mes);
   const porEmpleado = new Map<string, number>();

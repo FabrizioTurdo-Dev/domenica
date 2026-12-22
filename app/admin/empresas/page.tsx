@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, MapPin, Clock, Phone, Plus, Users, Pencil } from "lucide-react";
+import { Building2, KeyRound, MapPin, Clock, Phone, Plus, Users, Pencil } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada, Interruptor } from "@/components/ui/campos";
 import { Dialogo } from "@/components/ui/dialogo";
 import { Chip } from "@/components/ui/chip";
 import { Encabezado, Tarjeta } from "@/components/ui/tarjeta";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
+import { DialogoAccesos } from "@/components/ui/accesos";
 import { useStore } from "@/lib/store";
 import { empleadosDeEmpresa, viandasDelMes } from "@/lib/consultas";
 import { aISO, mesISO } from "@/lib/fechas";
-import type { Empresa } from "@/lib/tipos";
+import type { Acceso, Empresa } from "@/lib/tipos";
 
 type Formulario = Omit<Empresa, "id" | "activa"> & { id?: string; activa?: boolean; responsableNombre: string; responsableUsuario: string };
 
@@ -29,23 +31,27 @@ const VACIO: Formulario = {
 export default function Empresas() {
   const { estado, ahora, acciones } = useStore();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
+  const [accesos, setAccesos] = useState<Acceso[] | null>(null);
   const [form, setForm] = useState<Formulario | null>(null);
   const mes = mesISO(aISO(ahora));
 
   const guardar = () => {
     if (!form || !form.nombre.trim()) return;
     const { id, activa, responsableNombre, responsableUsuario, ...datos } = form;
-    if (id) {
-      acciones.actualizarEmpresa(id, { ...datos, activa });
-      avisar("Empresa actualizada");
-    } else {
-      acciones.crearEmpresa(datos, {
-        nombre: responsableNombre.trim() || datos.contactoNombre || "Responsable",
-        usuario: responsableUsuario.trim() || `rrhh.${datos.nombre.trim().toLowerCase().replace(/\s+/g, "")}`,
-      });
-      avisar("Empresa creada. Ya puede dar de alta a sus empleados.");
-    }
-    setForm(null);
+    void ejecutar(async () => {
+      if (id) {
+        await acciones.actualizarEmpresa(id, { ...datos, activa });
+        avisar("Empresa actualizada");
+      } else {
+        const acceso = await acciones.crearEmpresa(datos, {
+          nombre: responsableNombre.trim() || datos.contactoNombre || "Responsable",
+          usuario: responsableUsuario.trim(),
+        });
+        setAccesos([acceso]);
+      }
+      setForm(null);
+    });
   };
 
   return (
@@ -104,6 +110,21 @@ export default function Empresas() {
                 </div>
               </dl>
 
+              {responsable && e.activa && (
+                <Boton
+                  variante="secundario"
+                  tamano="sm"
+                  className="self-start"
+                  disabled={ocupado}
+                  onClick={() => {
+                    if (!window.confirm(`¿Generar una clave nueva para ${responsable.nombre}? La anterior deja de servir.`)) return;
+                    void ejecutar(async () => setAccesos([await acciones.nuevoAcceso(responsable.id)]));
+                  }}
+                >
+                  <KeyRound className="h-4 w-4" /> Nueva clave
+                </Boton>
+              )}
+
               <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-3">
                 <div>
                   <p className="text-xs text-muted">Empleados activos</p>
@@ -129,8 +150,8 @@ export default function Empresas() {
             <Boton variante="secundario" onClick={() => setForm(null)}>
               Cancelar
             </Boton>
-            <Boton onClick={guardar} disabled={!form?.nombre.trim()}>
-              {form?.id ? "Guardar" : "Crear empresa"}
+            <Boton onClick={guardar} disabled={!form?.nombre.trim() || ocupado}>
+              {ocupado ? "Guardando…" : form?.id ? "Guardar" : "Crear empresa"}
             </Boton>
           </>
         }
@@ -162,7 +183,7 @@ export default function Empresas() {
             {!form.id && (
               <div className="rounded-[10px] bg-background p-4">
                 <p className="text-sm font-medium">Usuario del responsable</p>
-                <p className="mb-3 text-xs text-muted">Con este usuario la empresa entra a dar de alta a su gente. Se le envía la clave inicial por WhatsApp.</p>
+                <p className="mb-3 text-xs text-muted">Con este usuario la empresa entra a dar de alta a su gente. Al crearla te mostramos la clave inicial para que se la pases.</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Campo etiqueta="Nombre">
                     <Entrada value={form.responsableNombre} onChange={(e) => setForm({ ...form, responsableNombre: e.target.value })} placeholder="Quien gestiona las viandas" />
@@ -185,6 +206,8 @@ export default function Empresas() {
           </div>
         )}
       </Dialogo>
+
+      <DialogoAccesos accesos={accesos} onCerrar={() => setAccesos(null)} />
     </div>
   );
 }

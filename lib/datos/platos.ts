@@ -1,4 +1,4 @@
-import type { CategoriaPlato, Etiqueta, Plato } from "@/lib/tipos";
+import type { CategoriaPlato, Etiqueta, Plato, TipoOpcion } from "@/lib/tipos";
 
 // Catálogo cargado desde la carta de Doménica (documento "DOMENICA - VIANDAS").
 // Las descripciones son orientativas para el mockup: Doménica las ajusta desde el panel.
@@ -54,8 +54,8 @@ const filas: Fila[] = [
   ["Pastel de pollo y calabaza", "Pollo desmenuzado cubierto con puré de calabaza al horno.", "pollo"],
 
   // Pollo
-  ["Pata muslo al horno", "Pata muslo de pollo dorada al horno con hierbas.", "pollo", [G, "sin-tacc"]],
-  ["Pechuga grillada", "Pechuga de pollo a la plancha, jugosa y liviana.", "pollo", [G, "sin-tacc", "liviano"]],
+  ["Pata muslo al horno", "Pata muslo de pollo dorada al horno con hierbas.", "pollo", [G]],
+  ["Pechuga grillada", "Pechuga de pollo a la plancha, jugosa y liviana.", "pollo", [G, "liviano"]],
   ["Suprema de pollo", "Suprema de pollo empanada, crocante por fuera.", "milanesas", [G]],
   ["Suprema napolitana", "Suprema con salsa de tomate, jamón y queso gratinado.", "milanesas", [G]],
   ["Suprema a la suiza", "Suprema cubierta con salsa blanca y queso gratinado.", "milanesas", [G]],
@@ -70,13 +70,13 @@ const filas: Fila[] = [
   ],
 
   // Ternera
-  ["Ternera del día", "Corte de ternera guisado o al horno según el día.", "carnes", [G, "sin-tacc"]],
-  ["Bife", "Bife de ternera a la plancha.", "carnes", [G, "sin-tacc"]],
+  ["Ternera del día", "Corte de ternera guisado o al horno según el día.", "carnes", [G]],
+  ["Bife", "Bife de ternera a la plancha.", "carnes", [G]],
   ["Ternera a la napolitana", "Ternera con salsa de tomate, jamón y queso gratinado.", "carnes", [G]],
   ["Ternera al verdeo", "Ternera en salsa cremosa de cebolla de verdeo.", "carnes", [G]],
 
   // Cerdo
-  ["Cerdo del día", "Corte de cerdo al horno según el día.", "cerdo", [G, "sin-tacc"]],
+  ["Cerdo del día", "Corte de cerdo al horno según el día.", "cerdo", [G]],
   ["Cerdo a la mostaza", "Bondiola de cerdo en salsa de mostaza y miel.", "cerdo", [G]],
   ["Cerdo a la barbacoa", "Cerdo glaseado con salsa barbacoa casera.", "cerdo", [G]],
 
@@ -131,13 +131,13 @@ const filas: Fila[] = [
     "Ensalada hasta 6 ingredientes",
     "Ensalada armada a gusto con hasta 6 ingredientes de la lista.",
     "ensaladas",
-    [V, "sin-tacc", "liviano", "a-eleccion"],
+    [V, "liviano", "a-eleccion"],
   ],
   [
     "Ensalada de pollo",
     "Pollo grillado con 4 ingredientes a elección.",
     "ensaladas",
-    ["sin-tacc", "liviano", "a-eleccion"],
+    ["liviano", "a-eleccion"],
   ],
   ["Ensalada Caesar", "Lechuga, pollo, crutones, parmesano y aderezo Caesar.", "ensaladas", ["liviano"]],
 ];
@@ -151,6 +151,18 @@ function slug(nombre: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+const CON_SALSA = ["ravioles-con-salsa", "noquis-con-salsa", "fideos-con-salsa", "canelones-de-verdura", "canelones-de-jamon-queso-y-ricota", "crepes-de-calabaza"];
+
+function opcionesDe(id: string, etiquetas: Etiqueta[]): { opciones?: TipoOpcion; maxOpciones?: number } {
+  if (id.startsWith("empanadas")) return { opciones: "empanada", maxOpciones: 4 };
+  if (id.startsWith("tartines")) return { opciones: "tartin", maxOpciones: 2 };
+  if (id === "ensalada-hasta-6-ingredientes") return { opciones: "ingrediente", maxOpciones: 6 };
+  if (id === "ensalada-de-pollo") return { opciones: "ingrediente", maxOpciones: 4 };
+  if (CON_SALSA.includes(id)) return { opciones: "salsa", maxOpciones: 1 };
+  if (etiquetas.includes("con-guarnicion")) return { opciones: "guarnicion", maxOpciones: 1 };
+  return {};
+}
+
 export const PLATOS_INICIALES: Plato[] = filas.map(
   ([nombre, descripcion, categoria, etiquetas = [], diasPermitidos]) => ({
     id: slug(nombre),
@@ -159,6 +171,7 @@ export const PLATOS_INICIALES: Plato[] = filas.map(
     categoria,
     etiquetas,
     activo: true,
+    ...opcionesDe(slug(nombre), etiquetas),
     ...(diasPermitidos ? { diasPermitidos } : {}),
   }),
 );
@@ -214,6 +227,22 @@ export const EMPANADAS = [
   "Jamón y roquefort",
   "Queso y cebolla",
 ] as const;
+
+export const OPCIONES_INICIALES: Record<TipoOpcion, readonly string[]> = {
+  guarnicion: GUARNICIONES,
+  salsa: SALSAS,
+  empanada: EMPANADAS,
+  tartin: TARTINES,
+  ingrediente: INGREDIENTES_ENSALADA,
+};
+
+export const TITULO_OPCIONES: Record<TipoOpcion, string> = {
+  guarnicion: "Guarnición",
+  salsa: "Salsa",
+  empanada: "Gustos de las empanadas",
+  tartin: "Gustos de los tartines",
+  ingrediente: "Ingredientes",
+};
 
 export const CATEGORIAS: Record<CategoriaPlato, { nombre: string; grupo: "proteina" | "masa" | "liviano" }> = {
   carnes: { nombre: "Carnes", grupo: "proteina" },

@@ -8,6 +8,7 @@ import { Campo, Entrada } from "@/components/ui/campos";
 import { Encabezado, Tarjeta } from "@/components/ui/tarjeta";
 import { RelojDemo } from "@/components/demo/reloj-demo";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
 import { useStore } from "@/lib/store";
 import { fechaLarga } from "@/lib/fechas";
 
@@ -23,13 +24,20 @@ const DIAS = [
 export default function Configuracion() {
   const { estado, acciones } = useStore();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
   const cfg = estado.configuracion;
   const [form, setForm] = useState(cfg);
   const [feriado, setFeriado] = useState({ fecha: "", motivo: "" });
 
   const guardar = () => {
-    acciones.actualizarConfiguracion({ ...form, platosPorDia: Math.max(1, Math.min(6, Number(form.platosPorDia) || 3)) });
-    avisar("Configuración guardada");
+    if (form.horaCambios > form.horaCorte) {
+      avisar("La hora de cambios no puede ser más tarde que la de cierre.", "aviso");
+      return;
+    }
+    void ejecutar(async () => {
+      await acciones.actualizarConfiguracion({ ...form, platosPorDia: Math.max(1, Math.min(6, Number(form.platosPorDia) || 3)) });
+      avisar("Configuración guardada");
+    });
   };
 
   const alternarDia = (n: number) => {
@@ -41,9 +49,11 @@ export default function Configuracion() {
 
   const agregarFeriado = () => {
     if (!feriado.fecha) return;
-    acciones.agregarFeriado({ fecha: feriado.fecha, motivo: feriado.motivo.trim() || "Feriado" });
-    setFeriado({ fecha: "", motivo: "" });
-    avisar("Feriado agregado");
+    void ejecutar(async () => {
+      await acciones.agregarFeriado({ fecha: feriado.fecha, motivo: feriado.motivo.trim() || "Feriado" });
+      setFeriado({ fecha: "", motivo: "" });
+      avisar("Feriado agregado");
+    });
   };
 
   return (
@@ -98,7 +108,7 @@ export default function Configuracion() {
             <Entrada value={form.nombreCasa} onChange={(e) => setForm({ ...form, nombreCasa: e.target.value })} />
           </Campo>
           <div className="flex justify-end">
-            <Boton onClick={guardar}>Guardar cambios</Boton>
+            <Boton onClick={guardar} disabled={ocupado}>Guardar cambios</Boton>
           </div>
         </Tarjeta>
 
@@ -115,7 +125,7 @@ export default function Configuracion() {
                     <p className="font-medium">{fechaLarga(f.fecha)}</p>
                     <p className="text-xs text-muted">{f.motivo}</p>
                   </div>
-                  <button type="button" onClick={() => acciones.quitarFeriado(f.fecha)} className="rounded-lg p-2 text-muted hover:bg-danger-soft hover:text-danger" aria-label="Quitar">
+                  <button type="button" disabled={ocupado} onClick={() => void ejecutar(() => acciones.quitarFeriado(f.fecha))} className="rounded-lg p-2 text-muted hover:bg-danger-soft hover:text-danger" aria-label="Quitar">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </li>
@@ -129,7 +139,7 @@ export default function Configuracion() {
               <Campo etiqueta="Motivo" className="flex-1">
                 <Entrada value={feriado.motivo} onChange={(e) => setFeriado({ ...feriado, motivo: e.target.value })} placeholder="Ej.: Día del Trabajador" />
               </Campo>
-              <Boton variante="secundario" onClick={agregarFeriado} disabled={!feriado.fecha}>
+              <Boton variante="secundario" onClick={agregarFeriado} disabled={!feriado.fecha || ocupado}>
                 <Plus className="h-4 w-4" /> Agregar
               </Boton>
             </div>

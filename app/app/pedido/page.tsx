@@ -8,11 +8,12 @@ import { Boton } from "@/components/ui/boton";
 import { AreaTexto, Campo } from "@/components/ui/campos";
 import { FotoPlato } from "@/components/ui/foto-plato";
 import { useAvisar } from "@/components/ui/avisos";
+import { useEjecutar } from "@/components/ui/ejecutar";
 import { useStore } from "@/lib/store";
 import { empresaPorId, menuPublicado, pedidoActivoDe, platoPorId } from "@/lib/consultas";
 import { fechaLarga } from "@/lib/fechas";
 import { primerDiaPedible, puedeCambiar, puedePedir, textoLimiteCambios } from "@/lib/horarios";
-import { EMPANADAS, GUARNICIONES, SALSAS, TARTINES } from "@/lib/datos/platos";
+import { TITULO_OPCIONES } from "@/lib/datos/platos";
 import type { Usuario } from "@/lib/tipos";
 
 export default function Pagina() {
@@ -27,6 +28,7 @@ function ConfirmarPedido() {
   const { estado, ahora, acciones } = useStore();
   const router = useRouter();
   const avisar = useAvisar();
+  const { ejecutar, ocupado } = useEjecutar();
   const params = useSearchParams();
   const fecha = params.get("fecha") ?? primerDiaPedible(ahora, estado.configuracion, estado.feriados);
 
@@ -38,7 +40,7 @@ function ConfirmarPedido() {
   const plato = platoId ? platoPorId(estado, platoId) : undefined;
 
   const mismoPlato = existente?.platoId === platoId;
-  const [guarnicion, setGuarnicion] = useState<string | undefined>(mismoPlato ? existente?.guarnicion : undefined);
+  const [elegidas, setElegidas] = useState<string[]>(mismoPlato && existente?.guarnicion ? existente.guarnicion.split(", ") : []);
   const [aclaracion, setAclaracion] = useState(mismoPlato ? (existente?.aclaracion ?? "") : "");
 
   // Pedir de cero cierra con la hora de corte; cambiar un pedido ya hecho cierra antes, con la hora de cambios.
@@ -47,20 +49,25 @@ function ConfirmarPedido() {
     : puedePedir(fecha, ahora, estado.configuracion, estado.feriados);
   const enMenu = !!plato && !!menu?.platoIds.includes(plato.id);
 
-  // Opciones "a elección" según el tipo de plato.
-  const opciones = plato ? opcionesPara(plato.id, plato.etiquetas.includes("con-guarnicion")) : null;
+  // Lo que se elige con el plato: guarnición, salsa, gustos o ingredientes.
+  const opciones = plato?.opciones ? estado.opciones[plato.opciones] : [];
+  const maximo = plato?.maxOpciones ?? 1;
+  const alternar = (o: string) =>
+    setElegidas((prev) => (prev.includes(o) ? prev.filter((x) => x !== o) : maximo === 1 ? [o] : prev.length < maximo ? [...prev, o] : prev));
 
   const confirmar = () => {
     if (!plato || !abierto || !enMenu) return;
-    acciones.guardarPedido({
-      empleadoId: usuario.id,
-      fecha,
-      platoId: plato.id,
-      guarnicion,
-      aclaracion: aclaracion.trim() || undefined,
+    void ejecutar(async () => {
+      await acciones.guardarPedido({
+        empleadoId: usuario.id,
+        fecha,
+        platoId: plato.id,
+        guarnicion: elegidas.join(", ") || undefined,
+        aclaracion: aclaracion.trim() || undefined,
+      });
+      avisar(existente ? "Pedido actualizado" : "Pedido confirmado");
+      router.push("/app/mis-pedidos");
     });
-    avisar(existente ? "Pedido actualizado" : "Pedido confirmado");
-    router.push("/app/mis-pedidos");
   };
 
   return (
@@ -98,26 +105,36 @@ function ConfirmarPedido() {
         ) : (
           <section className="rounded-[12px] border border-border bg-card p-4">
             <div className="flex items-center gap-4">
-              <FotoPlato categoria={plato.categoria} tamano="md" />
+              <FotoPlato categoria={plato.categoria} foto={plato.foto} tamano="md" />
               <div className="min-w-0">
                 <h2 className="font-titulo text-[17px] font-bold leading-snug">{plato.nombre}</h2>
                 <p className="text-sm text-muted">1 vianda</p>
               </div>
             </div>
 
-            {opciones && (
+            {plato.opciones && opciones.length > 0 && (
               <div className="mt-4">
-                <p className="text-sm font-medium">{opciones.titulo}</p>
+                <p className="text-sm font-medium">
+                  {TITULO_OPCIONES[plato.opciones]}
+                  {maximo > 1 && (
+                    <span className="font-normal text-muted">
+                      {" "}
+                      · elegí hasta {maximo} ({elegidas.length} de {maximo})
+                    </span>
+                  )}
+                </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {opciones.lista.map((g) => {
-                    const sel = guarnicion === g;
+                  {opciones.map((g) => {
+                    const sel = elegidas.includes(g);
                     return (
                       <button
                         key={g}
                         type="button"
-                        onClick={() => setGuarnicion(sel ? undefined : g)}
+                        aria-pressed={sel}
+                        disabled={!sel && maximo > 1 && elegidas.length >= maximo}
+                        onClick={() => alternar(g)}
                         className={clsx(
-                          "h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                          "h-10 rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-40",
                           sel ? "border-primary bg-primary text-white" : "border-border bg-card text-foreground hover:bg-muted-soft",
                         )}
                       >
@@ -126,6 +143,9 @@ function ConfirmarPedido() {
                     );
                   })}
                 </div>
+                {plato.opciones === "empanada" && (
+                  <p className="mt-2 text-xs text-muted">Si querés repetir un gusto, escribilo en las aclaraciones. Ej.: 2 de carne y 2 de pollo.</p>
+                )}
               </div>
             )}
 
@@ -161,20 +181,10 @@ function ConfirmarPedido() {
       </div>
 
       <div className="sticky bottom-0 mt-6 bg-gradient-to-t from-background via-background to-transparent px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6">
-        <Boton tamano="lg" className="h-14 w-full rounded-[14px] text-[17px]" disabled={!abierto || !enMenu} onClick={confirmar}>
-          {existente ? "Guardar cambios" : "Confirmar pedido"}
+        <Boton tamano="lg" className="h-14 w-full rounded-[14px] text-[17px]" disabled={!abierto || !enMenu || ocupado} onClick={confirmar}>
+          {ocupado ? "Guardando…" : existente ? "Guardar cambios" : "Confirmar pedido"}
         </Boton>
       </div>
     </div>
   );
-}
-
-function opcionesPara(platoId: string, conGuarnicion: boolean): { titulo: string; lista: readonly string[] } | null {
-  if (platoId.startsWith("empanadas")) return { titulo: "Gustos de las empanadas", lista: EMPANADAS };
-  if (platoId.startsWith("tartines")) return { titulo: "Gustos de los tartines", lista: TARTINES };
-  if (["ravioles-con-salsa", "noquis-con-salsa", "fideos-con-salsa", "canelones-de-verdura", "canelones-de-jamon-queso-y-ricota", "crepes-de-calabaza"].includes(platoId)) {
-    return { titulo: "Salsa", lista: SALSAS };
-  }
-  if (conGuarnicion) return { titulo: "Guarnición", lista: GUARNICIONES };
-  return null;
 }

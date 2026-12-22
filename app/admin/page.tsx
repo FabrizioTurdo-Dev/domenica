@@ -13,7 +13,7 @@ import { capitalizar, diaYNumero } from "@/lib/fechas";
 import { limitePedido, primerDiaPedible, textoLimitePedido } from "@/lib/horarios";
 
 export default function PedidosAdmin() {
-  const { estado, ahora } = useStore();
+  const { estado, ahora, demo } = useStore();
   const cfg = estado.configuracion;
   const [fecha, setFecha] = useState(() => primerDiaPedible(ahora, cfg, estado.feriados));
 
@@ -60,7 +60,14 @@ export default function PedidosAdmin() {
       </div>
 
       <Tarjeta className="p-5">
-        <h2 className="font-titulo text-xl font-bold">Producción: qué cocinar</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-titulo text-xl font-bold">Producción: qué cocinar</h2>
+          {produccion.length > 0 && (
+            <Link href={`/admin/cocina?fecha=${fecha}` as never} className={clasesBoton("suave", "sm")}>
+              Ver detalle para la cocina
+            </Link>
+          )}
+        </div>
         {produccion.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Todavía no hay pedidos para este día.</p>
         ) : (
@@ -114,7 +121,7 @@ export default function PedidosAdmin() {
         </div>
       </section>
 
-      <p className="text-xs text-muted">{capitalizar(diaYNumero(fecha))} · Datos de ejemplo de la demo.</p>
+      {demo && <p className="text-xs text-muted">{capitalizar(diaYNumero(fecha))} · Datos de ejemplo de la demo.</p>}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import type { Configuracion, Empresa, EstadoApp, Feriado, MenuDia, Pedido, Usuario } from "@/lib/tipos";
-import { PLATOS_INICIALES } from "@/lib/datos/platos";
+import { OPCIONES_INICIALES, PLATOS_INICIALES } from "@/lib/datos/platos";
 import { armarSemana } from "@/lib/armar-menu";
 import { aISO, diasDeSemana, lunesDe, sumarDias } from "@/lib/fechas";
 import { esDiaServicio, limitePedido } from "@/lib/horarios";
 
-export const VERSION_DATOS = 4;
+export const VERSION_DATOS = 8;
 
 export const CONFIG_INICIAL: Configuracion = {
   horaCorte: "11:00",
@@ -158,12 +158,19 @@ export function crearEstadoInicial(ahora: Date): EstadoApp {
       if (rng() > probabilidad) continue;
       const platoId = menu.platoIds[Math.floor(rng() * menu.platoIds.length)];
       const conAclaracion = rng() < 0.2;
+      const plato = platos.find((p) => p.id === platoId);
+      const lista = plato?.opciones ? OPCIONES_INICIALES[plato.opciones] : [];
+      const inicio = Math.floor(rng() * lista.length);
+      // Unos pocos se olvidan de elegir, como va a pasar en la realidad.
+      const eligio = rng() < 0.92;
+      const guarnicion = eligio ? Array.from({ length: Math.min(plato?.maxOpciones ?? 0, lista.length) }, (_, i) => lista[(inicio + i) % lista.length]).join(", ") : "";
       pedidos.push({
         id: `ped_${menu.fecha}_${emp.id}`,
         empleadoId: emp.id,
         empresaId: emp.empresaId!,
         fecha: menu.fecha,
         platoId,
+        guarnicion: guarnicion || undefined,
         aclaracion: conAclaracion ? ACLARACIONES[Math.floor(rng() * ACLARACIONES.length)] : undefined,
         estado: esPasado ? "entregado" : esHoy && yaCerro ? "confirmado" : "confirmado",
         creadoEl: new Date(limitePedido(menu.fecha, cfg, FERIADOS).getTime() - 3 * 3600_000).toISOString(),
@@ -194,10 +201,12 @@ export function crearEstadoInicial(ahora: Date): EstadoApp {
   return {
     version: VERSION_DATOS,
     platos,
+    opciones: OPCIONES_INICIALES,
     empresas: EMPRESAS,
     usuarios: USUARIOS,
     menus,
     pedidos,
+    ingresos: [],
     feriados: FERIADOS,
     configuracion: cfg,
     sesion: null,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { clsx } from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { diasDeSemana, fechaCorta, lunesDe, nombreDiaCorto, numeroDia, rangoSemana, sumarDias } from "@/lib/fechas";
@@ -16,8 +17,11 @@ export function SelectorDia({
   onCambiar: (f: string) => void;
   contador: (f: string) => number;
 }) {
-  const { estado } = useStore();
+  const { estado, acciones } = useStore();
   const lunes = lunesDe(fecha);
+  useEffect(() => {
+    acciones.asegurarDesde(lunes).catch(console.error);
+  }, [acciones, lunes]);
   const dias = diasDeSemana(lunes, estado.configuracion.diasServicio);
 
   return (

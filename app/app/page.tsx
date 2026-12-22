@@ -42,7 +42,12 @@ function ElegirDia() {
 
   // La fecha elegida: primero la que viene por URL (desde "Cambiar plato"), después la que toca el usuario.
   const [fechaElegida, setFecha] = useState<string | null>(null);
-  const fecha = fechaElegida ?? params.get("fecha") ?? primerDiaPedible(ahora, cfg, estado.feriados);
+  // Si no hay ninguna, el primer día que se pueda pedir y tenga menú publicado.
+  const fecha =
+    fechaElegida ??
+    params.get("fecha") ??
+    dias.find((d) => ["abierto", "proximo"].includes(estadoDe(d))) ??
+    primerDiaPedible(ahora, cfg, estado.feriados);
 
   const refSel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -179,7 +184,7 @@ function ElegirDia() {
                   elegido ? "border-primary/50 ring-1 ring-primary/20" : "border-border",
                 )}
               >
-                <FotoPlato categoria={plato.categoria} tamano="lg" className="h-[88px] w-[88px]" />
+                <FotoPlato categoria={plato.categoria} foto={plato.foto} tamano="lg" className="h-[88px] w-[88px]" />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <h3 className="font-titulo text-[17px] font-bold leading-snug">{plato.nombre}</h3>
                   <p className="mt-0.5 line-clamp-2 text-sm text-muted">{plato.descripcion}</p>
